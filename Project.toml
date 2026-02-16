@@ -1,0 +1,18 @@
+name = "SOAP"
+uuid = "81a4e4f0-9c4e-4c4a-8b3a-1e5c6d7e8f9a"
+authors = ["Guoyuan Liu <lykex@users.noreply.github.com>"]
+version = "0.1.0"
+
+[deps]
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
+
+[compat]
+julia = "1.6"
+StaticArrays = "1"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]
