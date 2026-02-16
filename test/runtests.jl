@@ -22,4 +22,7 @@ using Test
     include("test_radial_basis.jl")
     include("test_neighbors.jl")
     include("test_soap_integration.jl")
+    
+    # Validation against dscribe
+    include("test_dscribe_validation.jl")
 end
