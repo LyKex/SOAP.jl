@@ -10,12 +10,17 @@ export SOAPDescriptor, compute_soap
 
 Smooth Overlap of Atomic Positions (SOAP) descriptor for atomic environments.
 
+Based on dscribe's analytical approach with GTO radial basis.
+
 # Fields
 - `r_cut::Float64`: Cutoff radius in Angstroms
 - `n_max::Int`: Number of radial basis functions
 - `l_max::Int`: Maximum degree of spherical harmonics
 - `sigma::Float64`: Width of Gaussian atomic density
 - `species::Vector{Int}`: Atomic numbers of species to consider
+
+# Reference
+Bartók et al., "On representing chemical environments", Phys. Rev. B 87, 184115 (2013)
 """
 struct SOAPDescriptor{T<:Real}
     r_cut::T
@@ -30,9 +35,10 @@ end
 
 Construct a SOAP descriptor with specified parameters.
 
-# Reference Implementation
-Based on dscribe (Python/C++) with architectural ideas from featomic (Rust).
-See `docs/comparison.md` for implementation strategy.
+# Example
+```julia
+desc = SOAPDescriptor(r_cut=5.0, n_max=8, l_max=6, sigma=1.0, species=[1, 8])
+```
 """
 function SOAPDescriptor(; 
     r_cut::Real=5.0, 
@@ -44,34 +50,64 @@ function SOAPDescriptor(;
     SOAPDescriptor(promote(r_cut, sigma)..., n_max, l_max, species)
 end
 
-"""
-    compute_soap(descriptor::SOAPDescriptor, positions, atomic_numbers, center_idx)
+# Include core implementation
+include("soap_core.jl")
 
-Compute SOAP descriptor for atoms centered at `center_idx`.
+"""
+    compute_soap(descriptor::SOAPDescriptor, 
+                 positions::Matrix{Float64}, 
+                 atomic_numbers::Vector{Int}, 
+                 center_idx::Int;
+                 cell=nothing,
+                 pbc=false)
+
+Compute SOAP power spectrum for atom at `center_idx`.
 
 # Arguments
 - `descriptor`: SOAP descriptor configuration
 - `positions`: Nx3 matrix of atomic positions in Angstroms
 - `atomic_numbers`: Vector of atomic numbers (length N)
 - `center_idx`: Index of center atom (1-based)
+- `cell`: Optional 3x3 lattice matrix for periodic boundaries
+- `pbc`: Use periodic boundary conditions
 
 # Returns
-- Vector of SOAP descriptor values
+- Vector of SOAP power spectrum values
 
-# TODO
-- Implement GTO radial basis functions
-- Spherical harmonics evaluation
-- Power spectrum computation
+# Algorithm
+1. Find neighbors within r_cut + 3σ
+2. Compute spherical expansion coefficients c_nlm
+3. Compute power spectrum p_nn' = Σ_m c_nlm c*_n'lm
+4. Return rotationally invariant descriptor
+
+# Example
+```julia
+# Water molecule
+positions = [0.0 0.0 0.0; 0.0 0.0 1.0; 1.0 0.0 0.0]
+atomic_numbers = [8, 1, 1]
+
+desc = SOAPDescriptor(r_cut=5.0, n_max=4, l_max=4, species=[1, 8])
+soap = compute_soap(desc, positions, atomic_numbers, 1)
+```
 """
 function compute_soap(
     descriptor::SOAPDescriptor,
-    positions::AbstractMatrix,
-    atomic_numbers::AbstractVector{Int},
-    center_idx::Int
+    positions::Matrix{Float64},
+    atomic_numbers::Vector{Int},
+    center_idx::Int;
+    cell=nothing,
+    pbc=false
 )
-    # Placeholder implementation
-    # Will port dscribe's soapGTO.cpp logic here
-    error("Not yet implemented - see implementation roadmap in docs/")
+    # Step 1: Compute spherical expansion coefficients
+    coefficients = compute_spherical_expansion(
+        positions, atomic_numbers, center_idx, descriptor;
+        cell=cell, pbc=pbc
+    )
+    
+    # Step 2: Compute power spectrum
+    spectrum = compute_soap_power_spectrum(coefficients, descriptor)
+    
+    return spectrum
 end
 
 end # module
