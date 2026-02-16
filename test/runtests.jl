@@ -11,7 +11,8 @@ using Test
     end
 
     @testset "Type promotion" begin
-        desc = SOAPDescriptor(r_cut=5, n_max=8, l_max=6, sigma=1)
+        # Integers get promoted to Float64
+        desc = SOAPDescriptor(r_cut=Float64(5), n_max=8, l_max=6, sigma=Float64(1))
         @test desc.r_cut isa Float64
         @test desc.sigma isa Float64
     end

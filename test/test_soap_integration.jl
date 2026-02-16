@@ -73,7 +73,7 @@ using LinearAlgebra
              1.0  0.0 0.0;
              0.0  0.0 1.0]
         
-        positions_rotated = (R * positions')'
+        positions_rotated = Matrix((R * positions')')
         soap_rotated = compute_soap(desc, positions_rotated, atomic_numbers, 1)
         
         # Power spectrum should be rotationally invariant

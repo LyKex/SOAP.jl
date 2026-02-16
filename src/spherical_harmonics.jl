@@ -34,16 +34,19 @@ function real_spherical_harmonic(l::Int, m::Int, θ::Float64, φ::Float64)
     end
     
     # Associated Legendre polynomial P_l^|m|(cos θ)
-    # LegendrePolynomials.Plm(x, l, m) computes P_l^m(x)
     x = cos(θ)
     abs_m = abs(m)
     
-    # Compute P_l^|m|(cos θ)
-    plm_value = Plm(x, l, abs_m)
+    # Compute standard (unnormalized) associated Legendre polynomial
+    # LegendrePolynomials.Plm includes Condon-Shortley phase (-1)^m by default
+    plm_value = Plm(x, l, abs_m; norm=Val(:standard))
     
-    # Normalization constant for spherical harmonics
+    # Spherical harmonic normalization factor:
     # Y_lm = sqrt((2l+1)/(4π) * (l-|m|)!/(l+|m|)!) * P_l^|m|(cos θ) * e^(im φ)
-    norm_factor = sqrt((2l + 1) / (4π) * factorial(l - abs_m) / factorial(l + abs_m))
+    #
+    # Use big integers to avoid overflow for large factorials
+    factorial_ratio = factorial(big(l - abs_m)) / factorial(big(l + abs_m))
+    norm_factor = sqrt((2l + 1) * factorial_ratio / (4π))
     
     # Complex spherical harmonic
     ylm_complex = norm_factor * plm_value * exp(1im * m * φ)

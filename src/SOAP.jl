@@ -47,7 +47,8 @@ function SOAPDescriptor(;
     sigma::Real=1.0, 
     species::Vector{Int}=[1, 6, 7, 8]
 )
-    SOAPDescriptor(promote(r_cut, sigma)..., n_max, l_max, species)
+    r_cut_promoted, sigma_promoted = promote(r_cut, sigma)
+    SOAPDescriptor(r_cut_promoted, n_max, l_max, sigma_promoted, species)
 end
 
 # Include core implementation
