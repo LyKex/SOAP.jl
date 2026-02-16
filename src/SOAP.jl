@@ -18,6 +18,7 @@ Based on dscribe's analytical approach with GTO radial basis.
 - `l_max::Int`: Maximum degree of spherical harmonics
 - `sigma::Float64`: Width of Gaussian atomic density
 - `species::Vector{Int}`: Atomic numbers of species to consider
+- `crossover::Bool`: Include cross-species terms (default: true, matching dscribe)
 
 # Reference
 Bartók et al., "On representing chemical environments", Phys. Rev. B 87, 184115 (2013)
@@ -28,16 +29,27 @@ struct SOAPDescriptor{T<:Real}
     l_max::Int
     sigma::T
     species::Vector{Int}
+    crossover::Bool
 end
 
 """
-    SOAPDescriptor(; r_cut=5.0, n_max=8, l_max=6, sigma=1.0, species=[1, 6, 7, 8])
+    SOAPDescriptor(; r_cut=5.0, n_max=8, l_max=6, sigma=1.0, species=[1, 6, 7, 8], crossover=true)
 
 Construct a SOAP descriptor with specified parameters.
 
+# Arguments
+- `crossover::Bool=true`: Include cross-species power spectrum terms (Z1-Z2 pairs).
+  When true (default), matches dscribe behavior and gives descriptor length:
+  `n_species² × (n_max×(n_max+1)/2) × (l_max+1)`.
+  When false, only same-species terms, length: `n_species × (n_max×(n_max+1)/2) × (l_max+1)`.
+
 # Example
 ```julia
+# Full cross-species (default, matches dscribe)
 desc = SOAPDescriptor(r_cut=5.0, n_max=8, l_max=6, sigma=1.0, species=[1, 8])
+
+# Single-species only (faster, smaller descriptor)
+desc = SOAPDescriptor(r_cut=5.0, n_max=8, l_max=6, species=[1, 8], crossover=false)
 ```
 """
 function SOAPDescriptor(; 
@@ -45,10 +57,11 @@ function SOAPDescriptor(;
     n_max::Int=8, 
     l_max::Int=6, 
     sigma::Real=1.0, 
-    species::Vector{Int}=[1, 6, 7, 8]
+    species::Vector{Int}=[1, 6, 7, 8],
+    crossover::Bool=true
 )
     r_cut_promoted, sigma_promoted = promote(r_cut, sigma)
-    SOAPDescriptor(r_cut_promoted, n_max, l_max, sigma_promoted, species)
+    SOAPDescriptor(r_cut_promoted, n_max, l_max, sigma_promoted, species, crossover)
 end
 
 # Include core implementation

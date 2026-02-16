@@ -126,15 +126,19 @@ function compute_coefficient_nlm(
 end
 
 """
-    compute_soap_power_spectrum(coefficients::Dict)
+    compute_soap_power_spectrum(coefficients::Dict, descriptor::SOAPDescriptor)
 
 Compute SOAP power spectrum from spherical expansion coefficients.
 
 Power spectrum (rotationally invariant):
-    p_nn' = Σ_m c_nlm * conj(c_n'lm)
+    p_{nn'}^{Z1Z2} = Σ_m c_nlm^{Z1} * conj(c_n'lm^{Z2})
+
+When `crossover=true` (default), includes all species pairs (Z1, Z2).
+When `crossover=false`, only same-species terms (Z, Z).
 
 # Returns
-- Vector of power spectrum values (ordered by species, l, n, n')
+- Vector of power spectrum values
+- Order: (species1, species2, l, n, n') with species2 >= species1 (upper triangle)
 """
 function compute_soap_power_spectrum(
     coefficients::Dict{Tuple{Int, Int, Int, Int}, ComplexF64},
@@ -142,25 +146,67 @@ function compute_soap_power_spectrum(
 )
     spectrum = Float64[]
     
-    # Iterate over species pairs
-    for species in descriptor.species
-        for l in 0:descriptor.l_max
-            for n in 1:descriptor.n_max
-                for np in n:descriptor.n_max  # Exploit symmetry p_nn' = p_n'n
-                    p = 0.0
-                    
-                    # Sum over m projections
-                    for m in -l:l
-                        c_nlm = get(coefficients, (species, n, l, m), 0.0 + 0.0im)
-                        c_nplm = get(coefficients, (species, np, l, m), 0.0 + 0.0im)
+    if descriptor.crossover
+        # Cross-species power spectrum (matches dscribe default)
+        # dscribe ordering: species pairs (Z1, Z2) with Z2 >= Z1
+        # - Same species (Z, Z): uses triangular n >= n' (symmetry)
+        # - Cross species (Z1, Z2): uses full n × n' grid (no symmetry)
+        
+        for (idx1, species1) in enumerate(descriptor.species)
+            for (idx2, species2) in enumerate(descriptor.species)
+                # Only upper triangle of species pairs
+                if idx2 < idx1
+                    continue
+                end
+                
+                for l in 0:descriptor.l_max
+                    for n in 1:descriptor.n_max
+                        # Key difference from our earlier version:
+                        # - Same species: n' >= n (triangular, 10 elements for n_max=4)
+                        # - Cross species: all n' (full grid, 16 elements for n_max=4)
+                        n_start = (species1 == species2) ? n : 1
                         
-                        p += real(c_nlm * conj(c_nplm))
+                        for np in n_start:descriptor.n_max
+                            p = 0.0
+                            
+                            # Sum over m projections
+                            for m in -l:l
+                                c_nlm_Z1 = get(coefficients, (species1, n, l, m), 0.0 + 0.0im)
+                                c_nplm_Z2 = get(coefficients, (species2, np, l, m), 0.0 + 0.0im)
+                                
+                                p += real(c_nlm_Z1 * conj(c_nplm_Z2))
+                            end
+                            
+                            # Normalization factor
+                            p *= π * sqrt(8 / (2l + 1))
+                            
+                            push!(spectrum, p)
+                        end
                     end
-                    
-                    # Normalization factor
-                    p *= π * sqrt(8 / (2l + 1))
-                    
-                    push!(spectrum, p)
+                end
+            end
+        end
+    else
+        # Single-species only (crossover=false)
+        for species in descriptor.species
+            for l in 0:descriptor.l_max
+                for n in 1:descriptor.n_max
+                    for np in n:descriptor.n_max  # Exploit symmetry p_nn' = p_n'n
+                        p = 0.0
+                        
+                        # Sum over m projections
+                        for m in -l:l
+                            c_nlm = get(coefficients, (species, n, l, m), 0.0 + 0.0im)
+                            c_nplm = get(coefficients, (species, np, l, m), 0.0 + 0.0im)
+                            
+                            p += real(c_nlm * conj(c_nplm))
+                        end
+                        
+                        # Normalization factor
+                        p *= π * sqrt(8 / (2l + 1))
+                        
+                        push!(spectrum, p)
+                    end
                 end
             end
         end

@@ -42,18 +42,28 @@ using LinearAlgebra
         ]
         atomic_numbers = [8, 1, 1]
         
-        desc = SOAPDescriptor(r_cut=2.0, n_max=2, l_max=1, species=[1, 8])
+        # Test with crossover=true (default)
+        desc_cross = SOAPDescriptor(r_cut=2.0, n_max=2, l_max=1, species=[1, 8], crossover=true)
+        soap_cross = compute_soap(desc_cross, positions, atomic_numbers, 1)
         
-        soap1 = compute_soap(desc, positions, atomic_numbers, 1)
+        # With crossover: n_species * (n_species+1)/2 species pairs
+        n_species = length(desc_cross.species)
+        n_species_pairs = n_species * (n_species + 1) ÷ 2
+        n_radial_pairs = desc_cross.n_max * (desc_cross.n_max + 1) ÷ 2
+        n_l = desc_cross.l_max + 1
+        expected_length_cross = n_species_pairs * n_l * n_radial_pairs
         
-        # Length should be predictable
-        # For each species, each l, n≥n': number of pairs
-        n_species = length(desc.species)
-        n_pairs = desc.n_max * (desc.n_max + 1) ÷ 2  # n choose 2 with replacement
-        n_l = desc.l_max + 1
-        expected_length = n_species * n_l * n_pairs
+        @test length(soap_cross) == expected_length_cross
         
-        @test length(soap1) == expected_length
+        # Test with crossover=false
+        desc_nocross = SOAPDescriptor(r_cut=2.0, n_max=2, l_max=1, species=[1, 8], crossover=false)
+        soap_nocross = compute_soap(desc_nocross, positions, atomic_numbers, 1)
+        
+        # Without crossover: only same-species
+        expected_length_nocross = n_species * n_l * n_radial_pairs
+        
+        @test length(soap_nocross) == expected_length_nocross
+        @test length(soap_cross) > length(soap_nocross)  # Crossover has more components
     end
     
     @testset "Rotational invariance" begin
