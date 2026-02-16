@@ -37,8 +37,8 @@ function compute_spherical_expansion(
     cell=nothing,
     pbc=false
 )
-    # Get orthonormalization matrices
-    W_matrices = orthonormalize_gto(descriptor.n_max, descriptor.l_max, descriptor.r_cut)
+    # Get GTO exponents and orthonormalization matrices
+    alphas_dict, betas_dict = orthonormalize_gto(descriptor.n_max, descriptor.l_max, descriptor.r_cut)
     
     # Find neighbors within cutoff
     neighbor_indices, neighbor_vectors, neighbor_distances = find_neighbors(
@@ -65,7 +65,8 @@ function compute_spherical_expansion(
                         species_distances,
                         n, l, m,
                         descriptor,
-                        W_matrices[l]
+                        alphas_dict[l],
+                        betas_dict[l]
                     )
                     
                     coefficients[(species, n, l, m)] = c
@@ -83,7 +84,8 @@ end
         neighbor_distances::Vector{Float64},
         n::Int, l::Int, m::Int,
         descriptor::SOAPDescriptor,
-        W::Matrix{Float64}
+        alphas::Vector{Float64},
+        betas::Matrix{Float64}
     )
 
 Compute single coefficient c_nlm using Gaussian atomic density.
@@ -98,7 +100,8 @@ function compute_coefficient_nlm(
     neighbor_distances::Vector{Float64},
     n::Int, l::Int, m::Int,
     descriptor::SOAPDescriptor,
-    W::Matrix{Float64}
+    alphas::Vector{Float64},
+    betas::Matrix{Float64}
 )
     c = 0.0 + 0.0im
     
@@ -114,7 +117,7 @@ function compute_coefficient_nlm(
         gaussian = exp(-r^2 / (2 * descriptor.sigma^2))
         
         # Radial basis function
-        g_n = gto_radial(r, n, l, descriptor.r_cut, W)
+        g_n = gto_radial(r, n, l, alphas, betas)
         
         # Spherical harmonic
         Y_lm = real_spherical_harmonic(l, m, θ, φ)
