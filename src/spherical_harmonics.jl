@@ -1,19 +1,18 @@
 """
 Spherical harmonics evaluation for SOAP.
 
-Wraps existing Julia packages and provides real spherical harmonics.
+Uses LegendrePolynomials.jl for associated Legendre polynomials.
 """
 
-# Will use LegendrePolynomials.jl or WignerSymbols.jl
-# For now, provide interface
+using LegendrePolynomials
 
 """
     real_spherical_harmonic(l::Int, m::Int, θ::Float64, φ::Float64)
 
 Compute real (tesseral) spherical harmonic Y_l^m(θ, φ).
 
-Convention:
-- m < 0: √2 * Im(Y_l^|m|)
+Convention (matching dscribe):
+- m < 0: √2 * Im(Y_l^|m|) 
 - m = 0: Y_l^0
 - m > 0: √2 * Re(Y_l^m)
 
@@ -25,33 +24,39 @@ Convention:
 
 # Returns
 - Real spherical harmonic value
+
+# Reference
+Uses standard normalization: ∫ Y_lm Y_l'm'* dΩ = δ_ll' δ_mm'
 """
 function real_spherical_harmonic(l::Int, m::Int, θ::Float64, φ::Float64)
-    # Placeholder - will integrate LegendrePolynomials.jl
-    # For now, simple implementation
-    
     if abs(m) > l
-        error("Invalid m: must have |m| ≤ l")
+        error("Invalid m=$m: must have |m| ≤ l=$l")
     end
     
-    # Compute associated Legendre polynomial P_l^|m|(cos θ)
-    # and apply normalization + phase
+    # Associated Legendre polynomial P_l^|m|(cos θ)
+    # LegendrePolynomials.Plm(x, l, m) computes P_l^m(x)
+    x = cos(θ)
+    abs_m = abs(m)
     
-    # Normalization constant
-    norm = sqrt((2l + 1) / 4π * factorial(l - abs(m)) / factorial(l + abs(m)))
+    # Compute P_l^|m|(cos θ)
+    plm_value = Plm(x, l, abs_m)
     
-    # Placeholder: Need proper associated Legendre implementation
-    # This is where we'll use LegendrePolynomials.jl
-    plm_value = 1.0  # TODO: Implement with LegendrePolynomials.Plm
+    # Normalization constant for spherical harmonics
+    # Y_lm = sqrt((2l+1)/(4π) * (l-|m|)!/(l+|m|)!) * P_l^|m|(cos θ) * e^(im φ)
+    norm_factor = sqrt((2l + 1) / (4π) * factorial(l - abs_m) / factorial(l + abs_m))
     
-    ylm_complex = norm * plm_value * exp(1im * m * φ)
+    # Complex spherical harmonic
+    ylm_complex = norm_factor * plm_value * exp(1im * m * φ)
     
-    # Convert to real spherical harmonics
+    # Convert to real spherical harmonics (tesseral harmonics)
     if m < 0
+        # Y_l^(-|m|) = √2 * Im(Y_l^|m|)
         return sqrt(2) * imag(ylm_complex)
     elseif m == 0
+        # Y_l^0 is already real
         return real(ylm_complex)
     else  # m > 0
+        # Y_l^m = √2 * Re(Y_l^m)
         return sqrt(2) * real(ylm_complex)
     end
 end

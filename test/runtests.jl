@@ -15,4 +15,10 @@ using Test
         @test desc.r_cut isa Float64
         @test desc.sigma isa Float64
     end
+    
+    # Include component tests
+    include("test_spherical_harmonics.jl")
+    include("test_radial_basis.jl")
+    include("test_neighbors.jl")
+    include("test_soap_integration.jl")
 end
